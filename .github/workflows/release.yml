@@ -100,9 +100,6 @@ jobs:
           build_linux "cloudfastddns_linux_arm64"    "arm64"    ""               ""      "true"
           build_linux "cloudfastddns_linux_armv7"    "arm"      "GOARM=7"        "armv7" "true"
           build_linux "cloudfastddns_openwrt_mipsle" "mipsle"   "GOMIPS=softfloat" ""    "false"
-          build_linux "cloudfastddns_openwrt_mips"   "mips"     "GOMIPS=softfloat" ""    "false"
-          build_linux "cloudfastddns_openwrt_mips64" "mips64"   ""               ""      "false"
-          build_linux "cloudfastddns_openwrt_mips64le" "mips64le" ""             ""      "false"
 
           (cd dist && sha256sum cloudfastddns_* > checksums.txt)
           ls -lh dist/
@@ -126,6 +123,4 @@ jobs:
             | Linux / Armbian / OpenWrt (x86_64) | `cloudfastddns_linux_amd64.tar.gz` | 含 `install-systemd.sh` 与 `openwrt/` 自启脚本 |
             | Linux / Armbian / OpenWrt (ARM64 / N1 / 树莓派) | `cloudfastddns_linux_arm64.tar.gz` | 含 `install-systemd.sh` 与 `openwrt/` 自启脚本 |
             | Linux / Armbian / OpenWrt (ARMv7 32位) | `cloudfastddns_linux_armv7.tar.gz` | 含 `install-systemd.sh` 与 `openwrt/` 自启脚本 |
-            | OpenWrt (MIPS LE / MT7621 等) | `cloudfastddns_openwrt_mipsle.tar.gz` | 含 `openwrt/` procd 自启脚本 |
-            | OpenWrt (MIPS BE) | `cloudfastddns_openwrt_mips.tar.gz` | 含 `openwrt/` procd 自启脚本 |
-            | OpenWrt (MIPS64 / MIPS64 LE) | `cloudfastddns_openwrt_mips64*.tar.gz` | 含 `openwrt/` procd 自启脚本 |
+            | OpenWrt (MIPS LE / MT7621 等) | `cloudfastddns_openwrt_mipsle.tar.gz` | 含 `openwrt/` procd 自启脚本（`.ipk` / `.apk` 与 LuCI 见 `openwrt` 分支） |

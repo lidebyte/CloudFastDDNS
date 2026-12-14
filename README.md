@@ -7,7 +7,7 @@
 > 📌 **分支导航**：
 > - `main`（当前分支）：全平台原生单二进制源码与 GitHub Releases 自动化发布
 > - [`docker`](https://github.com/xbajiu/CloudFastDDNS/tree/docker)：Docker 容器镜像版（多阶段 Go 构建、`xbajiu/cfstddns`）
-> - [`openwrt`](https://github.com/xbajiu/CloudFastDDNS/tree/openwrt)：OpenWrt 专属部署与 LuCI 集成开发分支
+> - [`openwrt`](https://github.com/xbajiu/CloudFastDDNS/tree/openwrt)：OpenWrt 原生安装包（`.ipk` / `.apk`）与 `luci-app-cloudfastddns` LuCI 界面开发分支
 
 ---
 
@@ -33,8 +33,8 @@
 | **Linux / Armbian (x86_64)** | `cloudfastddns_linux_amd64.tar.gz` | 解压后运行 `./cloudfastddns` 或 `sudo ./install-systemd.sh` |
 | **Linux / Armbian (ARM64 / N1 / 树莓派)** | `cloudfastddns_linux_arm64.tar.gz` | 解压后运行 `./cloudfastddns` 或 `sudo ./install-systemd.sh` |
 | **Linux / Armbian (ARMv7 32位)** | `cloudfastddns_linux_armv7.tar.gz` | 解压后运行 `./cloudfastddns` 或 `sudo ./install-systemd.sh` |
-| **OpenWrt (x86_64 / ARM64 / ARMv7)** | `cloudfastddns_linux_*.tar.gz` | 解压后执行 `sh openwrt/install-openwrt.sh` |
-| **OpenWrt (MIPS LE / MIPS / MIPS64)** | `cloudfastddns_openwrt_*.tar.gz` | 解压后执行 `sh openwrt/install-openwrt.sh` |
+| **OpenWrt (x86_64 / ARM64 / ARMv7)** | `cloudfastddns_linux_*.tar.gz` | 解压后执行 `sh openwrt/install-openwrt.sh`（`.ipk` / `.apk` 与 LuCI 见 [`openwrt`](https://github.com/xbajiu/CloudFastDDNS/tree/openwrt) 分支） |
+| **OpenWrt (MIPS LE / MT7621 等)** | `cloudfastddns_openwrt_mipsle.tar.gz` | 解压后执行 `sh openwrt/install-openwrt.sh`（`.ipk` / `.apk` 与 LuCI 见 [`openwrt`](https://github.com/xbajiu/CloudFastDDNS/tree/openwrt) 分支） |
 
 启动后浏览器打开 `http://127.0.0.1:9909`（或 `http://<设备IP>:9909`）。
 
