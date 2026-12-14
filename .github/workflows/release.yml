@@ -269,17 +269,3 @@ jobs:
             - **Docker**：`xbajiu/cfstddns:latest`（或 `:${{ needs.build-desktop.outputs.tag }}`）
 
             > LuCI 包（`luci-app-cloudfastddns.ipk` / `.apk`）已内置简体中文翻译，无需额外语言包。
-
-      - name: Delete superseded old releases
-        if: needs.build-desktop.outputs.tag == 'v3.0.1'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          for old_tag in v3.0.0 openwrt-v3.0.0; do
-            if gh release view "$old_tag" >/dev/null 2>&1; then
-              gh release delete "$old_tag" --yes --cleanup-tag
-              echo "Deleted old release and tag: $old_tag"
-            fi
-          done

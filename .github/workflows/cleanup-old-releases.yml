@@ -1,0 +1,30 @@
+name: Cleanup Superseded Releases
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/cleanup-old-releases.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete v3.0.0 and openwrt-v3.0.0 releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for old_tag in v3.0.0 openwrt-v3.0.0; do
+            if gh release view "$old_tag" -R "${{ github.repository }}" >/dev/null 2>&1; then
+              gh release delete "$old_tag" -R "${{ github.repository }}" --yes --cleanup-tag
+              echo "Deleted release and tag: $old_tag"
+            else
+              echo "Release not found (already deleted): $old_tag"
+            fi
+          done
