@@ -1,4 +1,4 @@
-name: Build and Release Binaries
+name: Build and Release All Platforms
 
 on:
   push:
@@ -7,16 +7,21 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag name (e.g. v3.0.0)"
+        description: "Release tag name (e.g. v3.0.1)"
         required: true
-        default: "v3.0.0"
+        default: "v3.0.1"
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  build-desktop:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      pkg_ver: ${{ steps.meta.outputs.pkg_ver }}
+      commit: ${{ steps.meta.outputs.commit }}
+      build_date: ${{ steps.meta.outputs.build_date }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,8 +31,10 @@ jobs:
         with:
           go-version: "1.22"
 
-      - name: Run unit tests
-        run: go test -v ./...
+      - name: Run Go vet and unit tests
+        run: |
+          go vet ./...
+          go test -count=1 ./...
 
       - name: Resolve release metadata
         id: meta
@@ -38,13 +45,15 @@ jobs:
           else
             TAG="${{ inputs.tag }}"
           fi
+          PKG_VER="${TAG#v}"
           COMMIT=$(git rev-parse --short HEAD)
           BUILD_DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "pkg_ver=${PKG_VER}" >> "$GITHUB_OUTPUT"
           echo "commit=${COMMIT}" >> "$GITHUB_OUTPUT"
           echo "build_date=${BUILD_DATE}" >> "$GITHUB_OUTPUT"
 
-      - name: Build and package all platforms
+      - name: Build Windows and Linux binaries
         shell: bash
         run: |
           set -euo pipefail
@@ -71,9 +80,8 @@ jobs:
             local goarch="$2"
             local extra_env="$3"
             local arm_var="$4"
-            local include_systemd="$5"
             local stage="dist/stage_${pkg_name}"
-            mkdir -p "$stage/openwrt"
+            mkdir -p "$stage"
             local ldflags="$BASE_LDFLAGS"
             if [ -n "$arm_var" ]; then
               ldflags="${ldflags} -X github.com/xbajiu/CloudFastDDNS/internal/cfst.ArmVariant=${arm_var}"
@@ -81,13 +89,8 @@ jobs:
             env CGO_ENABLED=0 GOOS=linux GOARCH="$goarch" $extra_env \
               go build -trimpath -ldflags="$ldflags" -o "$stage/cloudfastddns" ./cmd/cloudfastddns
             chmod +x "$stage/cloudfastddns"
-            if [ "$include_systemd" = "true" ]; then
-              cp -f packaging/linux/install-systemd.sh "$stage/install-systemd.sh"
-              chmod +x "$stage/install-systemd.sh"
-            fi
-            cp -f packaging/openwrt/cloudfastddns.init "$stage/openwrt/cloudfastddns.init"
-            cp -f packaging/openwrt/install-openwrt.sh "$stage/openwrt/install-openwrt.sh"
-            chmod +x "$stage/openwrt/cloudfastddns.init" "$stage/openwrt/install-openwrt.sh"
+            cp -f packaging/linux/install-systemd.sh "$stage/install-systemd.sh"
+            chmod +x "$stage/install-systemd.sh"
             cp -f README.md "$stage/README.md"
             tar -czf "dist/${pkg_name}.tar.gz" -C "$stage" .
             rm -rf "$stage"
@@ -96,31 +99,187 @@ jobs:
           build_win amd64
           build_win arm64
 
-          build_linux "cloudfastddns_linux_amd64"    "amd64"    ""               ""      "true"
-          build_linux "cloudfastddns_linux_arm64"    "arm64"    ""               ""      "true"
-          build_linux "cloudfastddns_linux_armv7"    "arm"      "GOARM=7"        "armv7" "true"
-          build_linux "cloudfastddns_openwrt_mipsle" "mipsle"   "GOMIPS=softfloat" ""    "false"
+          build_linux "cloudfastddns_linux_amd64" "amd64" "" ""
+          build_linux "cloudfastddns_linux_arm64" "arm64" "" ""
+          build_linux "cloudfastddns_linux_armv7" "arm"   "GOARM=7" "armv7"
 
-          (cd dist && sha256sum cloudfastddns_* > checksums.txt)
           ls -lh dist/
 
-      - name: Create GitHub Release
+      - name: Upload desktop and Linux release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-desktop
+          path: |
+            dist/cloudfastddns_windows_*.zip
+            dist/cloudfastddns_linux_*.tar.gz
+
+  build-openwrt:
+    needs: build-desktop
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # IPK (OpenWrt 24.10.8 / opkg)
+          - { format: "ipk", sdk_version: "24.10.8", package_arch: "x86_64", goarch: "amd64", go_extra: "", arm_variant: "", cfd_arch: "amd64", build_luci: true }
+          - { format: "ipk", sdk_version: "24.10.8", package_arch: "aarch64_generic", goarch: "arm64", go_extra: "", arm_variant: "", cfd_arch: "arm64", build_luci: false }
+          - { format: "ipk", sdk_version: "24.10.8", package_arch: "aarch64_cortex-a53", goarch: "arm64", go_extra: "", arm_variant: "", cfd_arch: "arm64", build_luci: false }
+          - { format: "ipk", sdk_version: "24.10.8", package_arch: "arm_cortex-a7_neon-vfpv4", goarch: "arm", go_extra: "GOARM=7", arm_variant: "armv7", cfd_arch: "armv7", build_luci: false }
+          - { format: "ipk", sdk_version: "24.10.8", package_arch: "mipsel_24kc", goarch: "mipsle", go_extra: "GOMIPS=softfloat", arm_variant: "", cfd_arch: "mipsle", build_luci: false }
+          # APK (OpenWrt 25.12.5 / apk-tools v3)
+          - { format: "apk", sdk_version: "25.12.5", package_arch: "x86_64", goarch: "amd64", go_extra: "", arm_variant: "", cfd_arch: "amd64", build_luci: true }
+          - { format: "apk", sdk_version: "25.12.5", package_arch: "aarch64_generic", goarch: "arm64", go_extra: "", arm_variant: "", cfd_arch: "arm64", build_luci: false }
+          - { format: "apk", sdk_version: "25.12.5", package_arch: "aarch64_cortex-a53", goarch: "arm64", go_extra: "", arm_variant: "", cfd_arch: "arm64", build_luci: false }
+          - { format: "apk", sdk_version: "25.12.5", package_arch: "arm_cortex-a7_neon-vfpv4", goarch: "arm", go_extra: "GOARM=7", arm_variant: "armv7", cfd_arch: "armv7", build_luci: false }
+          - { format: "apk", sdk_version: "25.12.5", package_arch: "mipsel_24kc", goarch: "mipsle", go_extra: "GOMIPS=softfloat", arm_variant: "", cfd_arch: "mipsle", build_luci: false }
+
+    steps:
+      - name: Checkout main Go source
+        uses: actions/checkout@v4
+
+      - name: Checkout OpenWrt packaging feed
+        uses: actions/checkout@v4
+        with:
+          ref: openwrt
+          path: openwrt-feed
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Prepare Go binary and OpenWrt package version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.build-desktop.outputs.tag }}"
+          PKG_VER="${{ needs.build-desktop.outputs.pkg_ver }}"
+          COMMIT="${{ needs.build-desktop.outputs.commit }}"
+          BUILD_DATE="${{ needs.build-desktop.outputs.build_date }}"
+
+          sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=${PKG_VER}/" \
+            openwrt-feed/cloudfastddns/Makefile \
+            openwrt-feed/luci-app-cloudfastddns/Makefile
+
+          LDFLAGS="-s -w -X main.Version=${VERSION} -X main.Commit=${COMMIT} -X main.BuildDate=${BUILD_DATE}"
+          if [ -n "${{ matrix.arm_variant }}" ]; then
+            LDFLAGS="${LDFLAGS} -X github.com/xbajiu/CloudFastDDNS/internal/cfst.ArmVariant=${{ matrix.arm_variant }}"
+          fi
+
+          mkdir -p openwrt-feed/cloudfastddns/prebuilt sdk-artifacts
+          env CGO_ENABLED=0 GOOS=linux GOARCH="${{ matrix.goarch }}" ${{ matrix.go_extra }} \
+            go build -trimpath -ldflags="${LDFLAGS}" -o "openwrt-feed/cloudfastddns/prebuilt/cloudfastddns_${{ matrix.cfd_arch }}" ./cmd/cloudfastddns
+          chmod +x "openwrt-feed/cloudfastddns/prebuilt/cloudfastddns_${{ matrix.cfd_arch }}"
+
+      - name: Build OpenWrt packages with official SDK
+        uses: openwrt/gh-action-sdk@f5813d30eeef3534b58ac7e79c5d8842b6035434 # main
+        env:
+          ARCH: ${{ matrix.package_arch }}-${{ matrix.sdk_version }}
+          FEED_DIR: ${{ github.workspace }}/openwrt-feed
+          ARTIFACTS_DIR: ${{ github.workspace }}/sdk-artifacts
+          BUILD_LOG: 1
+          PACKAGES: ${{ matrix.build_luci && 'cloudfastddns luci-app-cloudfastddns' || 'cloudfastddns' }}
+
+      - name: Verify and collect OpenWrt packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf out && mkdir -p out
+
+          core_pkg="$(find sdk-artifacts/bin/packages -type f -name "cloudfastddns[-_]*.${{ matrix.format }}" | head -n1)"
+          test -n "$core_pkg" && test -s "$core_pkg"
+
+          if [ "${{ matrix.format }}" = "ipk" ]; then
+            core_files="$(tar -xzOf "$core_pkg" ./data.tar.gz | tar -tzf -)"
+            grep -qx './usr/bin/cloudfastddns' <<<"$core_files"
+            grep -qx './usr/libexec/cloudfastddns-call' <<<"$core_files"
+            grep -qx './etc/init.d/cloudfastddns' <<<"$core_files"
+            grep -qx './etc/config/cloudfastddns' <<<"$core_files"
+            cp -v "$core_pkg" "out/cloudfastddns_${{ matrix.package_arch }}.ipk"
+
+            if [ "${{ matrix.build_luci }}" = "true" ]; then
+              test -z "$(find sdk-artifacts/bin/packages -type f -name 'luci-i18n-cloudfastddns*')"
+              luci_pkg="$(find sdk-artifacts/bin/packages -type f -name 'luci-app-cloudfastddns_*.ipk' | head -n1)"
+              test -n "$luci_pkg" && test -s "$luci_pkg"
+              luci_files="$(tar -xzOf "$luci_pkg" ./data.tar.gz | tar -tzf -)"
+              grep -qx './usr/share/luci/menu.d/luci-app-cloudfastddns.json' <<<"$luci_files"
+              grep -qx './usr/share/rpcd/acl.d/luci-app-cloudfastddns.json' <<<"$luci_files"
+              grep -qx './usr/lib/lua/luci/i18n/cloudfastddns.zh-cn.lmo' <<<"$luci_files"
+              grep -Eq '^\./www/luci-static/resources/view/cloudfastddns/config-[0-9_]+-[0-9]+\.js$' <<<"$luci_files"
+              cp -v "$luci_pkg" "out/luci-app-cloudfastddns.ipk"
+            fi
+          else
+            cp -v "$core_pkg" "out/cloudfastddns_${{ matrix.package_arch }}.apk"
+
+            if [ "${{ matrix.build_luci }}" = "true" ]; then
+              test -z "$(find sdk-artifacts/bin/packages -type f -name 'luci-i18n-cloudfastddns*')"
+              luci_pkg="$(find sdk-artifacts/bin/packages -type f -name 'luci-app-cloudfastddns-*.apk' | head -n1)"
+              test -n "$luci_pkg" && test -s "$luci_pkg"
+              cp -v "$luci_pkg" "out/luci-app-cloudfastddns.apk"
+            fi
+          fi
+
+          ls -lh out/
+
+      - name: Upload OpenWrt release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-openwrt-${{ matrix.format }}-${{ matrix.package_arch }}
+          path: out/*
+
+  publish-release:
+    needs: [build-desktop, build-openwrt]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: final-release
+          merge-multiple: true
+
+      - name: Verify final release bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -lh final-release/
+          test ! -e final-release/checksums.txt
+          test ! -e final-release/SHA256SUMS.txt
+          test -z "$(find final-release -name 'cloudfastddns_openwrt*' -o -name 'luci-i18n-*')"
+          count="$(find final-release -maxdepth 1 -type f | wc -l)"
+          echo "Total release assets: ${count}"
+          test "$count" -eq 17
+
+      - name: Publish unified GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: CloudFastDDNS ${{ steps.meta.outputs.tag }}
-          generate_release_notes: true
-          files: dist/*
+          tag_name: ${{ needs.build-desktop.outputs.tag }}
+          name: CloudFastDDNS ${{ needs.build-desktop.outputs.tag }}
+          generate_release_notes: false
+          files: final-release/*
           body: |
-            ## CloudFastDDNS ${{ steps.meta.outputs.tag }}
+            纯 Go 单二进制 Cloudflare 优选 IP 自动 DDNS 工具，内置 **`9909` Web 控制台**，首次运行按系统与架构自动拉取 `cfst`。
 
-            纯 Go 单二进制版本（内置 9909 Web 控制台、定时调度、Cloudflare DDNS、Hosts 同步、多渠道推送）；首次运行按系统与架构自动拉取 `cfst`。
+            ### 下载与安装
+            - **Windows**：`cloudfastddns_windows_amd64.zip` / `cloudfastddns_windows_arm64.zip`（解压运行 `start.bat`）
+            - **Linux / Armbian**：`cloudfastddns_linux_amd64.tar.gz` / `arm64` / `armv7`（支持 `install-systemd.sh`）
+            - **OpenWrt 24.10 及更早 (`.ipk`)**：`opkg install cloudfastddns_<架构>.ipk luci-app-cloudfastddns.ipk`
+            - **OpenWrt 25.12+ (`.apk`)**：`apk add --allow-untrusted cloudfastddns_<架构>.apk luci-app-cloudfastddns.apk`
+            - **Docker**：`xbajiu/cfstddns:latest`（或 `:${{ needs.build-desktop.outputs.tag }}`）
 
-            | 适用平台 | 压缩包 | 说明 |
-            | :--- | :--- | :--- |
-            | Windows (64位 x86_64) | `cloudfastddns_windows_amd64.zip` | 解压双击 `start.bat` 或运行 `cloudfastddns.exe` |
-            | Windows (ARM64) | `cloudfastddns_windows_arm64.zip` | 解压双击 `start.bat` 或运行 `cloudfastddns.exe` |
-            | Linux / Armbian / OpenWrt (x86_64) | `cloudfastddns_linux_amd64.tar.gz` | 含 `install-systemd.sh` 与 `openwrt/` 自启脚本 |
-            | Linux / Armbian / OpenWrt (ARM64 / N1 / 树莓派) | `cloudfastddns_linux_arm64.tar.gz` | 含 `install-systemd.sh` 与 `openwrt/` 自启脚本 |
-            | Linux / Armbian / OpenWrt (ARMv7 32位) | `cloudfastddns_linux_armv7.tar.gz` | 含 `install-systemd.sh` 与 `openwrt/` 自启脚本 |
-            | OpenWrt (MIPS LE / MT7621 等) | `cloudfastddns_openwrt_mipsle.tar.gz` | 含 `openwrt/` procd 自启脚本（`.ipk` / `.apk` 与 LuCI 见 `openwrt` 分支） |
+            > LuCI 包（`luci-app-cloudfastddns.ipk` / `.apk`）已内置简体中文翻译，无需额外语言包。
+
+      - name: Delete superseded old releases
+        if: needs.build-desktop.outputs.tag == 'v3.0.1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for old_tag in v3.0.0 openwrt-v3.0.0; do
+            if gh release view "$old_tag" >/dev/null 2>&1; then
+              gh release delete "$old_tag" --yes --cleanup-tag
+              echo "Deleted old release and tag: $old_tag"
+            fi
+          done
