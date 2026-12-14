@@ -1,48 +1,52 @@
+# syntax=docker/dockerfile:1
+FROM --platform=$BUILDPLATFORM golang:1.22-alpine AS builder
+
+ARG TARGETOS
+ARG TARGETARCH
+ARG TARGETVARIANT
+ARG VERSION=docker
+
+WORKDIR /src
+COPY go.mod assets.go ./
+COPY config.conf ./
+COPY cf_ddns/ip.txt cf_ddns/ipv6.txt ./cf_ddns/
+COPY web/static/index.html ./web/static/
+COPY cmd/ ./cmd/
+COPY internal/ ./internal/
+
+RUN set -eux; \
+    GOARM_VAL=""; \
+    ARM_VARIANT=""; \
+    if [ "$TARGETARCH" = "arm" ] && [ "$TARGETVARIANT" = "v7" ]; then \
+        GOARM_VAL="7"; \
+        ARM_VARIANT="armv7"; \
+    elif [ "$TARGETARCH" = "arm" ] && [ "$TARGETVARIANT" = "v6" ]; then \
+        GOARM_VAL="6"; \
+        ARM_VARIANT="armv6"; \
+    fi; \
+    CGO_ENABLED=0 GOOS="$TARGETOS" GOARCH="$TARGETARCH" GOARM="$GOARM_VAL" \
+    go build -trimpath \
+        -ldflags="-s -w -X main.Version=${VERSION} -X github.com/xbajiu/CloudFastDDNS/internal/cfst.ArmVariant=${ARM_VARIANT}" \
+        -o /out/cloudfastddns ./cmd/cloudfastddns
+
 FROM alpine:3.19
 
 LABEL maintainer="cloudfastddns" \
-      description="CloudFastDDNS - Dockerized CloudflareSpeedTest DDNS with Web UI on port 9909"
+      description="CloudFastDDNS - Go single-binary Dockerized CloudflareSpeedTest DDNS with Web UI on port 9909"
 
-# 构建阶段一次性安装运行所需全部系统环境，避免容器重启重复拉取依赖
-RUN apk update && \
-    apk add --no-cache \
-        python3 \
-        bash \
-        jq \
-        wget \
-        curl \
-        tar \
-        sed \
-        gawk \
-        coreutils \
-        dcron \
-        procps \
-        ca-certificates \
-        tzdata && \
+RUN apk add --no-cache ca-certificates tzdata && \
     cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime && \
     echo "Asia/Shanghai" > /etc/timezone && \
-    rm -rf /var/cache/apk/*
+    mkdir -p /opt/cloudfastddns /app
 
 ENV TZ=Asia/Shanghai \
     DATA_DIR=/opt/cloudfastddns \
-    APP_DIR=/app \
-    PORT=9909 \
-    PYTHONUNBUFFERED=1
+    PORT=9909
 
 WORKDIR /app
-
-COPY config.conf /app/config.conf
-COPY start.sh /app/start.sh
-COPY entrypoint.sh /app/entrypoint.sh
-COPY cf_ddns/ /app/cf_ddns/
-COPY web/ /app/web/
-
-RUN sed -i 's/\r$//' /app/start.sh /app/entrypoint.sh /app/cf_ddns/*.sh /app/config.conf && \
-    chmod +x /app/start.sh /app/entrypoint.sh /app/cf_ddns/*.sh /app/web/server.py && \
-    mkdir -p /opt/cloudfastddns
+COPY --from=builder /out/cloudfastddns /app/cloudfastddns
 
 VOLUME ["/opt/cloudfastddns"]
-
 EXPOSE 9909
 
-ENTRYPOINT ["/bin/bash", "/app/entrypoint.sh"]
+ENTRYPOINT ["/app/cloudfastddns"]

@@ -474,7 +474,8 @@
       gap: 6px;
     }
 
-    .form-item.full-width {
+    .form-item.full-width,
+    .sub-card.full-width {
       grid-column: 1 / -1;
     }
 
@@ -818,7 +819,7 @@
       <div class="brand">
         <div class="brand-logo">CF</div>
         <span class="brand-title">CloudFastDDNS</span>
-        <span class="brand-sub" id="configPathBadge">/opt/cloudfastddns</span>
+        <span class="brand-sub" id="configPathBadge">Web Console</span>
       </div>
       <div class="nav-actions">
         <button class="btn btn-success" id="btnStart" onclick="startTask()" title="开始优选任务">
@@ -870,7 +871,7 @@
       <div class="stat-card">
         <div class="stat-label">
           <span>核心环境与代理</span>
-          <span class="form-key">cfst</span>
+          <span class="form-key" id="platformBadge">cfst</span>
         </div>
         <div class="stat-value" id="envStatusText">已就绪</div>
         <div class="stat-meta" id="proxyDisplay">代理: https://gh-proxy.com/</div>
@@ -922,7 +923,7 @@
     <section class="card config-section">
       <div class="tabs-bar">
         <button class="tab-btn active" onclick="switchTab('tab-basic', this)">1. 基础与工作模式</button>
-        <button class="tab-btn" onclick="switchTab('tab-dns', this)">2. DNS 服务商配置</button>
+        <button class="tab-btn" onclick="switchTab('tab-dns', this)">2. Cloudflare 配置</button>
         <button class="tab-btn" onclick="switchTab('tab-cfst', this)">3. CFST 测速参数</button>
         <button class="tab-btn" onclick="switchTab('tab-push', this)">4. 消息推送通知</button>
         <button class="btn btn-primary btn-sm tabs-save" id="btnSave" onclick="saveConfig()">💾 保存配置</button>
@@ -956,7 +957,7 @@
               <button type="button" class="seg-btn" data-val="true" onclick="setSeg('AUTO_RUN','true')">开启定时</button>
               <button type="button" class="seg-btn" data-val="false" onclick="setSeg('AUTO_RUN','false')">关闭定时</button>
             </div>
-            <div class="form-desc">开启后将按照设定的 Cron 表达式在后台定期执行优选与 DDNS 更新</div>
+            <div class="form-desc">开启后将按照设定的 Cron 表达式在后台定期执行优选与 DDNS 更新（内置调度器，全平台通用）</div>
           </div>
 
           <div class="form-item" id="item_TIMING">
@@ -1008,7 +1009,7 @@
               <button type="button" class="seg-btn" data-val="false" onclick="setSeg('IP_TO_HOSTS','false')">false = 不更新</button>
               <button type="button" class="seg-btn" data-val="true" onclick="setSeg('IP_TO_HOSTS','true')">true = 开启更新</button>
             </div>
-            <div class="form-desc">开启后会将优选出的 IP 同步写入 /etc/hosts</div>
+            <div class="form-desc">开启后会将优选出的 IP 同步写入系统 hosts（Linux /etc/hosts 或 Windows hosts）</div>
           </div>
 
           <div class="form-item" id="item_MULTI_IP">
@@ -1038,25 +1039,14 @@
         </div>
       </div>
 
-      <!-- Tab 2: DNS Provider Settings -->
+      <!-- Tab 2: Cloudflare Settings -->
       <div class="tab-pane" id="tab-dns">
         <div class="form-grid">
-          <div class="form-item full-width">
-            <div class="form-label">
-              <span>选择 DNS 服务商</span>
-              <span class="form-key">DNS_PROVIDER</span>
-            </div>
-            <div class="seg-group" data-field="DNS_PROVIDER">
-              <button type="button" class="seg-btn" data-val="1" onclick="setSeg('DNS_PROVIDER','1')">1 = Cloudflare</button>
-              <button type="button" class="seg-btn" data-val="2" onclick="setSeg('DNS_PROVIDER','2')">2 = DNSPod</button>
-            </div>
-          </div>
-
-          <!-- Cloudflare Sub-card (main branch: only x_email and api_key) -->
-          <div class="sub-card" id="card_cf">
+          <!-- Cloudflare Sub-card (only x_email and api_key) -->
+          <div class="sub-card full-width" id="card_cf">
             <div class="sub-card-title">
-              <span>☁️ Cloudflare 配置 <span class="disabled-tip">· 当前选择 DNSPod</span></span>
-              <span class="badge badge-rank">DNS_PROVIDER = 1</span>
+              <span>☁️ Cloudflare 配置</span>
+              <span class="badge badge-rank">Global API Key</span>
             </div>
 
             <div class="form-item">
@@ -1092,44 +1082,6 @@
                 <button type="button" class="preset-btn" onclick="setInput('MULTI_IP_NUM','10')">10 个</button>
               </div>
               <div class="form-desc">从优选结果中按速度排名取前 N 个 IP；下载测速数量 CFST_DN 小于该值时会自动提高</div>
-            </div>
-          </div>
-
-          <!-- DNSPod Sub-card -->
-          <div class="sub-card" id="card_dnspod">
-            <div class="sub-card-title">
-              <span>🌐 DNSPod 配置 <span class="disabled-tip">· 当前选择 Cloudflare</span></span>
-              <span class="badge badge-rank">DNS_PROVIDER = 2</span>
-            </div>
-
-            <div class="form-item">
-              <div class="form-label">
-                <span>DNSPod 的 ID,Token</span>
-                <span class="form-key">dnspod_token</span>
-              </div>
-              <div class="input-group">
-                <input type="password" class="input" id="cfg_dnspod_token" placeholder="格式: 123456,abcd123abcd123..." />
-                <button type="button" class="btn btn-outline" onclick="togglePwd('cfg_dnspod_token')">显示</button>
-              </div>
-              <div class="form-desc">API密钥 - DNSPod Token（注意不是腾讯云API密钥），填写格式为 ID,Token</div>
-            </div>
-
-            <div class="form-item">
-              <div class="form-label">
-                <span>选择线路</span>
-                <span class="form-key">LINE</span>
-              </div>
-              <div class="seg-group" data-field="LINE">
-                <button type="button" class="seg-btn" data-val="0" onclick="setSeg('LINE','0')">默认</button>
-                <button type="button" class="seg-btn" data-val="1" onclick="setSeg('LINE','1')">电信</button>
-                <button type="button" class="seg-btn" data-val="2" onclick="setSeg('LINE','2')">联通</button>
-                <button type="button" class="seg-btn" data-val="3" onclick="setSeg('LINE','3')">移动</button>
-                <button type="button" class="seg-btn" data-val="4" onclick="setSeg('LINE','4')">铁通</button>
-                <button type="button" class="seg-btn" data-val="5" onclick="setSeg('LINE','5')">广电</button>
-                <button type="button" class="seg-btn" data-val="6" onclick="setSeg('LINE','6')">教育网</button>
-                <button type="button" class="seg-btn" data-val="7" onclick="setSeg('LINE','7')">境内</button>
-                <button type="button" class="seg-btn" data-val="8" onclick="setSeg('LINE','8')">境外</button>
-              </div>
             </div>
           </div>
         </div>
@@ -1428,7 +1380,7 @@
 
   <script>
     const INPUT_FIELDS = [
-      "PROXY", "TIMING", "x_email", "api_key", "dnspod_token",
+      "PROXY", "TIMING", "x_email", "api_key",
       "CFST_URL", "CFST_TP", "CFST_DT", "httping_code",
       "cfcolo", "CFST_N", "CFST_T", "CFST_DN", "CFST_TL",
       "CFST_TLL", "CFST_TLR", "CFST_SL", "telegramBotToken",
@@ -1439,7 +1391,7 @@
 
     const SEG_FIELDS = [
       "AUTO_RUN", "IP_ADDR", "IP_PR_IP", "IP_TO_HOSTS",
-      "DNS_PROVIDER", "LINE", "CFST_STM", "MULTI_IP"
+      "CFST_STM", "MULTI_IP"
     ];
 
     let currentConfig = { hostname: [] };
@@ -1543,15 +1495,8 @@
       setDisabled("item_httping_code", !httping);
       setDisabled("item_cfcolo", !httping);
 
-      // 5. DNS 服务商互斥
-      const provider = String(c.DNS_PROVIDER || "1");
-      setDisabled("card_cf", provider !== "1");
-      setDisabled("card_dnspod", provider !== "2");
-
-      // 6. 一域名多 IP 未开启 → 数量不可编辑 (Cloudflare 卡片禁用时由上层控制)
-      if (provider === "1") {
-        setDisabled("item_MULTI_IP_NUM", String(c.MULTI_IP) !== "true");
-      }
+      // 5. 一域名多 IP 未开启 → 数量不可编辑
+      setDisabled("item_MULTI_IP_NUM", String(c.MULTI_IP) !== "true");
     }
 
     function setInput(field, value) {
@@ -1667,7 +1612,7 @@
             renderHostnameTags();
             applyConstraints();
           }
-          showToast("✅ 配置已保存至 /opt/cloudfastddns/config.conf");
+          showToast("✅ " + (json.message || "配置已保存"));
           fetchLogsAndStatus();
           return true;
         } else {
@@ -1762,6 +1707,14 @@
       document.getElementById("proxyDisplay").textContent = st.proxy
         ? `代理: ${st.proxy}`
         : "代理: 直连 GitHub";
+
+      if (st.data_dir) {
+        document.getElementById("configPathBadge").textContent = st.data_dir;
+      }
+      if (st.platform) {
+        const ver = st.version ? ` ${st.version}` : "";
+        document.getElementById("platformBadge").textContent = `cfst · ${st.platform}${ver}`;
+      }
 
       const envEl = document.getElementById("envStatusText");
       if (st.cfst_ready) {

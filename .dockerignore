@@ -1,8 +1,10 @@
-__pycache__/
-*.pyc
 .git/
 .github/
-images/
+dist/
+bin/
+packaging/
 README.md
 .gitignore
 .gitattributes
+*.exe
+*.log
