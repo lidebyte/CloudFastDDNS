@@ -2,7 +2,12 @@
 
 全平台 Go 单二进制 Cloudflare 优选 IP 自动 DDNS 工具：内置 **Web 控制台（默认端口 `9909`）**、**Cron 定时调度**、**Cloudflare（单 IP / 多 IP）DDNS**、**系统 Hosts 同步**、**多渠道消息推送**；首次运行根据当前系统与架构独立按需拉取 `cfst`（[XIU2/CloudflareSpeedTest](https://github.com/XIU2/CloudflareSpeedTest)）。
 
-无需安装 Python、Go、Bash 或 `jq`，原生支持 **Windows**、**Linux**、**Armbian**、**OpenWrt** 与 **Docker**。
+无需安装 Python、Go、Bash 或 `jq`，开箱支持 **Windows**、**Linux**、**Armbian** 与 **OpenWrt**。
+
+> 📌 **分支导航**：
+> - `main`（当前分支）：全平台原生单二进制源码与 GitHub Releases 自动化发布
+> - [`docker`](https://github.com/xbajiu/CloudFastDDNS/tree/docker)：Docker 容器镜像版（多阶段 Go 构建、`xbajiu/cfstddns`）
+> - [`openwrt`](https://github.com/xbajiu/CloudFastDDNS/tree/openwrt)：OpenWrt 专属部署与 LuCI 集成开发分支
 
 ---
 
@@ -12,7 +17,7 @@
 - **独立拉取 `cfst`**：首次初始化按系统/架构自动从 GitHub Releases 下载并持久化 `cfst` / `cfst.exe`（支持 `PROXY` 加速与失败回退直连），后续启动或测速不再重复下载。
 - **Web 控制台 (`9909`)**：可视化编辑 `config.conf`、手动启动/停止测速、实时清洗后的测速进度日志、优选 IP 结果榜与一键复制。
 - **可靠 DDNS 更新**：自动逐级解析 Cloudflare `Zone ID`（带重试与完整错误提示），确认有有效优选 IP 后再更新记录。
-- **全平台 Hosts 与定时**：内置 5 段 Cron 调度器；安全原地更新系统 Hosts 托管区块（兼容 Linux `/etc/hosts`、Docker 挂载文件及 Windows `hosts`）。
+- **全平台 Hosts 与定时**：内置 5 段 Cron 调度器；安全原地更新系统 Hosts 托管区块（兼容 Linux `/etc/hosts` 与 Windows `hosts`）。
 - **多渠道推送**：支持 Telegram、PushPlus、Server 酱、PushDeer、企业微信、Synology Chat。
 
 ---
@@ -37,33 +42,7 @@
 
 ---
 
-## 🐳 Docker 部署
-
-镜像由多阶段 Go 编译构建，基于轻量 `alpine:3.19`（支持 `linux/amd64`、`linux/arm64`、`linux/arm/v7`）：
-
-```bash
-docker run -d \
-  --name cloudfastddns \
-  --restart unless-stopped \
-  -p 9909:9909 \
-  -v /opt/cloudfastddns:/opt/cloudfastddns \
-  -e TZ=Asia/Shanghai \
-  -e PORT=9909 \
-  -e DATA_DIR=/opt/cloudfastddns \
-  xbajiu/cfstddns:latest
-```
-
-或使用 Docker Compose 从源码构建：
-
-```bash
-git clone https://github.com/xbajiu/CloudFastDDNS.git
-cd CloudFastDDNS
-docker compose up -d --build
-```
-
----
-
-## ⚙️ 命令行参数与环境变量
+## ⚙️ 命令行参数与目录文件
 
 ```text
 cloudfastddns [选项]
@@ -75,7 +54,7 @@ cloudfastddns [选项]
   -version         显示版本与架构信息
 ```
 
-数据目录（Docker 默认 `/opt/cloudfastddns`，Releases 二进制默认为所在目录）包含：
+数据目录（默认与可执行文件同目录）包含：
 
 | 路径 | 说明 |
 | :--- | :--- |
