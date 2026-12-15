@@ -196,7 +196,7 @@ jobs:
             grep -qx './usr/libexec/cloudfastddns-call' <<<"$core_files"
             grep -qx './etc/init.d/cloudfastddns' <<<"$core_files"
             grep -qx './etc/config/cloudfastddns' <<<"$core_files"
-            cp -v "$core_pkg" "out/cloudfastddns_${{ matrix.package_arch }}.ipk"
+            cp -v "$core_pkg" "out/openwrt_cloudfastddns_${{ matrix.package_arch }}.ipk"
 
             if [ "${{ matrix.build_luci }}" = "true" ]; then
               test -z "$(find sdk-artifacts/bin/packages -type f -name 'luci-i18n-cloudfastddns*')"
@@ -210,7 +210,7 @@ jobs:
               cp -v "$luci_pkg" "out/luci-app-cloudfastddns.ipk"
             fi
           else
-            cp -v "$core_pkg" "out/cloudfastddns_${{ matrix.package_arch }}.apk"
+            cp -v "$core_pkg" "out/openwrt_cloudfastddns_${{ matrix.package_arch }}.apk"
 
             if [ "${{ matrix.build_luci }}" = "true" ]; then
               test -z "$(find sdk-artifacts/bin/packages -type f -name 'luci-i18n-cloudfastddns*')"
@@ -264,8 +264,8 @@ jobs:
             ### 下载与安装
             - **Windows**：`cloudfastddns_windows_amd64.zip` / `cloudfastddns_windows_arm64.zip`（解压运行 `start.bat`）
             - **Linux / Armbian**：`cloudfastddns_linux_amd64.tar.gz` / `arm64` / `armv7`（支持 `install-systemd.sh`）
-            - **OpenWrt 24.10 及更早 (`.ipk`)**：`opkg install cloudfastddns_<架构>.ipk luci-app-cloudfastddns.ipk`
-            - **OpenWrt 25.12+ (`.apk`)**：`apk add --allow-untrusted cloudfastddns_<架构>.apk luci-app-cloudfastddns.apk`
+            - **OpenWrt 24.10 及更早 (`.ipk`)**：`opkg install openwrt_cloudfastddns_<架构>.ipk luci-app-cloudfastddns.ipk`
+            - **OpenWrt 25.12+ (`.apk`)**：`apk add --allow-untrusted openwrt_cloudfastddns_<架构>.apk luci-app-cloudfastddns.apk`
             - **Docker**：`xbajiu/cfstddns:latest`（或 `:${{ needs.build-desktop.outputs.tag }}`）
 
             > LuCI 包（`luci-app-cloudfastddns.ipk` / `.apk`）已内置简体中文翻译，无需额外语言包。
