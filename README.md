@@ -2,7 +2,6 @@
 
 纯 Go 单二进制 Cloudflare 优选 IP 自动 DDNS 工具：内置 **Web 控制台（`9909`）**、Cron 定时调度、Cloudflare 单/多 IP DDNS、系统 Hosts 同步与多渠道推送；首次运行按设备系统与架构自动独立拉取 `cfst`（[XIU2/CloudflareSpeedTest](https://github.com/XIU2/CloudflareSpeedTest)）。
 
-无需 Python、Go、Bash 或 `jq`，所有平台与 OpenWrt 安装包统一在 **[GitHub Releases](../../releases)** 下载。
 
 > 📌 **分支说明**：
 > - `main`（当前）：全平台源码与统一 Releases 构建
