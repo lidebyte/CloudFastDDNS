@@ -1,4 +1,11 @@
-# 🌐 CloudFastDDNS
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
+    <img alt="CloudFastDDNS" src="assets/logo-light.svg" height="30" align="absmiddle">
+  </picture>
+  &nbsp;CloudFastDDNS
+</h1>
 
 纯 Go 单二进制 Cloudflare 优选 IP 自动 DDNS 工具：内置 **Web 控制台（`9909`）**、Cron 定时调度、Cloudflare 单/多 IP DDNS、系统 Hosts 同步与多渠道推送；首次运行按设备系统与架构自动独立拉取 `cfst`（[XIU2/CloudflareSpeedTest](https://github.com/XIU2/CloudflareSpeedTest)）。
 
