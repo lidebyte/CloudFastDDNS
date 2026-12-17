@@ -266,6 +266,6 @@ jobs:
             - **Linux / Armbian**：`cloudfastddns_linux_amd64.tar.gz` / `arm64` / `armv7`（支持 `install-systemd.sh`）
             - **OpenWrt 24.10 及更早 (`.ipk`)**：`opkg install openwrt_cloudfastddns_<架构>.ipk luci-app-cloudfastddns.ipk`
             - **OpenWrt 25.12+ (`.apk`)**：`apk add --allow-untrusted openwrt_cloudfastddns_<架构>.apk luci-app-cloudfastddns.apk`
-            - **Docker**：`xbajiu/cfstddns:latest`（或 `:${{ needs.build-desktop.outputs.tag }}`）
+            - **Docker**：`xbajiu/cloudfastddns:latest`（或 `:${{ needs.build-desktop.outputs.tag }}`）
 
             > LuCI 包（`luci-app-cloudfastddns.ipk` / `.apk`）已内置简体中文翻译，无需额外语言包。

@@ -13,7 +13,7 @@
 > 📌 **分支说明**：
 > - `main`（当前）：全平台源码与统一 Releases 构建
 > - [`openwrt`](https://github.com/xbajiu/CloudFastDDNS/tree/openwrt)：OpenWrt 包与现代 JS LuCI 界面源码（`luci-app-cloudfastddns`）
-> - [`docker`](https://github.com/xbajiu/CloudFastDDNS/tree/docker)：Docker 容器镜像（`xbajiu/cfstddns`）
+> - [`docker`](https://github.com/xbajiu/CloudFastDDNS/tree/docker)：Docker 容器镜像（`xbajiu/cloudfastddns`）
 
 ---
 
@@ -27,7 +27,7 @@
 | **Linux / Armbian (x86_64 / ARM64 / ARMv7)** | `cloudfastddns_linux_*.tar.gz` | 解压运行 `./cloudfastddns` 或 `sudo ./install-systemd.sh` |
 | **OpenWrt 24.10 及更早 (`.ipk`)** | `openwrt_cloudfastddns_<架构>.ipk` + `luci-app-cloudfastddns.ipk` | `opkg install /tmp/openwrt_cloudfastddns_*.ipk /tmp/luci-app-cloudfastddns.ipk` |
 | **OpenWrt 25.12+ (`.apk`)** | `openwrt_cloudfastddns_<架构>.apk` + `luci-app-cloudfastddns.apk` | `apk add --allow-untrusted /tmp/openwrt_cloudfastddns_*.apk /tmp/luci-app-cloudfastddns.apk` |
-| **Docker** | `xbajiu/cfstddns:latest` | `docker run -d -p 9909:9909 -v /opt/cloudfastddns:/opt/cloudfastddns xbajiu/cfstddns:latest` |
+| **Docker** | `xbajiu/cloudfastddns:latest` | `docker run -d -p 9909:9909 -v /opt/cloudfastddns:/opt/cloudfastddns xbajiu/cloudfastddns:latest` |
 
 > OpenWrt 支持架构：`x86_64`、`aarch64_generic`、`aarch64_cortex-a53`、`arm_cortex-a7_neon-vfpv4`、`mipsel_24kc`。
 
