@@ -33,7 +33,7 @@
 
 浏览器打开 `http://<设备IP>:9909` 即可配置 Cloudflare API、DDNS 域名、Hosts 同步及推送通道。若开启「同步更新到 Hosts」，Windows 需以管理员权限运行，Linux / OpenWrt 需具备写 `/etc/hosts` 权限。
 
-默认用户名和密码都是admin
+### 默认用户名和密码都是admin
 
 ---
 
